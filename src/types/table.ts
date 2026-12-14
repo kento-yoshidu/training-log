@@ -1,6 +1,0 @@
-export type Column<T = unknown> = {
-  key: keyof T;
-  label?: string;
-  width?: string | number;
-  render?: (value: T[keyof T], row: T) => React.ReactNode;
-};
