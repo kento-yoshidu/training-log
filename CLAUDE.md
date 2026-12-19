@@ -1,7 +1,7 @@
 # training-log
 
 筋トレのトレーニング履歴アプリ。Java / Spring Boot のキャッチアップが目的。
-2026-12-23 に最小リリースを目指す。
+2026-12-23 にローカルでの完成を目指す。AWS へのデプロイはその後に行う。計画は ROADMAP.md を参照。
 
 ## 進め方
 
@@ -9,7 +9,7 @@
 - 学習が目的なので、コードは開発者が書く。頼まれるまで実装せず、手順・考え方・レビューで支援する
 - コマンドは Git Bash 用で書く（Windows 11）
 
-## 最小リリースの範囲
+## ローカル完成の範囲
 
 - セットの記録（日付、種目、重量、回数）
 - 日付順の履歴一覧
@@ -17,15 +17,15 @@
 
 種目は固定で、初期データとして DB に入れる。テーブルは `exercises` と `workout_sets` の 2 つ。
 
-リリース後に回すもの: ログイン、編集、種目の管理、グラフ、ECS への移行。
+後に回すもの: AWS へのデプロイ、Supabase、ログイン、編集、種目の管理、グラフ、ECS への移行。
 範囲外の機能は、頼まれない限り提案・追加しない。
 
 ## 構成（モノレポ）
 
-- `backend/`: Java 21、Spring Boot、Gradle (Groovy)。JPA と Flyway は DB 接続時に追加する
+- `backend/`: Java 21、Spring Boot、Gradle (Groovy)。DB アクセスは JdbcClient で SQL を直接書く（JPA は使わない）。スキーマ管理は Flyway
 - `frontend/`: React、Vite、TypeScript、pnpm（backend の API ができてから作成）
-- DB: PostgreSQL。ローカルは Docker、本番は Supabase
-- 本番: EC2 1 台で Docker を使う。React のビルドは Spring Boot に同梱する
+- DB: PostgreSQL。ローカルは Docker、本番は Supabase（デプロイ時に接続する）
+- 本番（ローカル完成後に構築）: EC2 1 台で Docker を使う。React のビルドは Spring Boot に同梱する
 
 ## 決まりごと
 
