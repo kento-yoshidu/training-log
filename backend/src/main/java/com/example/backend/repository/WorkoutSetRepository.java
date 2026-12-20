@@ -31,7 +31,7 @@ public class WorkoutSetRepository {
                 .update();
     }
 
-    public List<WorkoutSet> findAll() {
+    public List<WorkoutSet> find(Long exerciseId) {
         return jdbcClient.sql("""
                 SELECT
                   ws.id,
@@ -42,8 +42,11 @@ public class WorkoutSetRepository {
                   ws.reps
                 FROM workout_sets ws
                 JOIN exercises e on e.id = ws.exercise_id
+                WHERE CAST(:exerciseId AS BIGINT) IS NULL
+                    OR ws.exercise_id = :exerciseId
                 ORDER BY ws.performed_on DESC, ws.id
                 """)
+                .param("exerciseId", exerciseId)
                 .query(WorkoutSet.class)
                 .list();
     }

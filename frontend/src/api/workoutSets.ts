@@ -14,10 +14,12 @@ export type WorkoutSetInput = Pick<WorkoutSet, 'performedOn' | 'exerciseId' | 'w
 
 const queryKey = ['workout-sets']
 
-export function useWorkoutSets() {
+// exerciseId を省略すると全種目を返す
+export function useWorkoutSets(exerciseId?: number) {
   return useQuery({
-    queryKey,
-    queryFn: () => getJson<WorkoutSet[]>('/workout-sets'),
+    queryKey: [...queryKey, { exerciseId }],
+    queryFn: () =>
+      getJson<WorkoutSet[]>(exerciseId ? `/workout-sets?exerciseId=${exerciseId}` : '/workout-sets'),
   })
 }
 

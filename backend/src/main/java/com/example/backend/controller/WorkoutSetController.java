@@ -18,8 +18,8 @@ public class WorkoutSetController {
     }
 
     @GetMapping("/api/workout-sets")
-    public List<WorkoutSet> findAll() {
-        return workoutSetRepository.findAll();
+    public List<WorkoutSet> find(@RequestParam(required = false) Long exerciseId)  {
+        return workoutSetRepository.find(exerciseId);
     }
 
     @PostMapping("/api/workout-sets")

@@ -1,7 +1,15 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useExercises } from '../api/exercises'
 import { useDeleteWorkoutSet, useWorkoutSets, type WorkoutSet } from '../api/workoutSets'
 
+type HistorySearch = { exerciseId?: number }
+
 export const Route = createFileRoute('/')({
+  // 選んだ種目を URL に持たせる（/?exerciseId=1）。不正な値は無視して全件表示にする
+  validateSearch: (search: Record<string, unknown>): HistorySearch => {
+    const exerciseId = Number(search.exerciseId)
+    return { exerciseId: Number.isInteger(exerciseId) && exerciseId > 0 ? exerciseId : undefined }
+  },
   component: HistoryPage,
 })
 
@@ -9,13 +17,43 @@ function HistoryPage() {
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">履歴</h1>
+      <ExerciseFilter />
       <History />
     </>
   )
 }
 
+const filterClass =
+  'flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft aria-[current=page]:font-bold aria-[current=page]:text-ink'
+
+function ExerciseFilter() {
+  const { data } = useExercises()
+
+  // 種目が取得できなくても履歴は見られるので、切り替えだけを隠す
+  if (!data) return null
+  return (
+    <nav aria-label="種目で絞り込む" className="mb-8 flex flex-wrap gap-2">
+      <Link to="/" search={{}} activeOptions={{ exact: true }} className={filterClass}>
+        すべて
+      </Link>
+      {data.map((exercise) => (
+        <Link
+          key={exercise.id}
+          to="/"
+          search={{ exerciseId: exercise.id }}
+          activeOptions={{ exact: true }}
+          className={filterClass}
+        >
+          {exercise.name}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 function History() {
-  const { data, isPending, isError } = useWorkoutSets()
+  const { exerciseId } = Route.useSearch()
+  const { data, isPending, isError } = useWorkoutSets(exerciseId)
 
   if (isPending) return <p className="text-muted">読み込み中…</p>
   if (isError) {
@@ -24,6 +62,9 @@ function History() {
         履歴を読み込めませんでした。
       </p>
     )
+  }
+  if (data.length === 0 && exerciseId) {
+    return <p className="text-muted">この種目の記録はまだありません。</p>
   }
   if (data.length === 0) {
     return (
@@ -36,7 +77,7 @@ function History() {
     )
   }
 
-  // 並び順は API に任せ、ここでは日付 → 種目の順にまとめるだけ
+  // 並び順と種目の絞り込みは API に任せ、ここでは日付 → 種目の順にまとめるだけ
   return (
     <div className="space-y-8">
       {groupBy(data, (set) => set.performedOn).map(([date, sets]) => (
@@ -45,7 +86,8 @@ function History() {
             <h2 className="font-bold">
               <time dateTime={date}>{formatDate(date)}</time>
             </h2>
-            <p className="font-bold tabular-nums">合計 {formatVolume(sets)}</p>
+            {/* 1 種目だけのときは種目の計と同じ値になるので出さない */}
+            {!exerciseId && <p className="font-bold tabular-nums">合計 {formatVolume(sets)}</p>}
           </div>
           <div className="space-y-3">
             {groupBy(sets, (set) => set.exerciseId).map(([exerciseId, exerciseSets]) => (
