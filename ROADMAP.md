@@ -2,6 +2,8 @@
 
 2026-12-23 までに、ローカルで記録・一覧・削除ができる状態にする。AWS へのデプロイはその後に行う。
 
+バックエンドは IntelliJ IDEA で開発する。
+
 ## 12/15: Docker 化
 
 - [x] `backend/Dockerfile` と `.dockerignore` を書く
@@ -10,10 +12,10 @@
 ## 12/19: DB と種目一覧
 
 - [x] ローカルの PostgreSQL を Docker で起動
-- [ ] JdbcClient（SQL を直接書く）と Flyway を追加
-- [ ] マイグレーション（`exercises`、`workout_sets`、種目の初期データ）
-- [ ] 接続先を環境変数で切り替え
-- [ ] 種目一覧 API
+- [x] JdbcClient（SQL を直接書く）と Flyway を追加
+- [x] マイグレーション（`exercises`、`workout_sets`、種目の初期データ）
+- [x] 接続先を環境変数で切り替え
+- [x] 種目一覧 API
 
 ## 12/20: 記録の API
 
