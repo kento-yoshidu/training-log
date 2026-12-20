@@ -1,13 +1,13 @@
 package com.example.backend.controller;
 
+import com.example.backend.model.WorkoutSet;
 import com.example.backend.model.WorkoutSetRequest;
 import com.example.backend.repository.WorkoutSetRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 public class WorkoutSetController {
@@ -17,9 +17,15 @@ public class WorkoutSetController {
         this.workoutSetRepository = workoutSetRepository;
     }
 
+    @GetMapping("/api/workout-sets")
+    public List<WorkoutSet> findAll() {
+        return workoutSetRepository.findAll();
+    }
+
     @PostMapping("/api/workout-sets")
     @ResponseStatus(HttpStatus.CREATED)
     public void create(@Valid @RequestBody WorkoutSetRequest request) {
         workoutSetRepository.create(request);
     }
+
 }

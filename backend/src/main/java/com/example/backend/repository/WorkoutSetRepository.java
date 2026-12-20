@@ -1,8 +1,11 @@
 package com.example.backend.repository;
 
+import com.example.backend.model.WorkoutSet;
 import com.example.backend.model.WorkoutSetRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public class WorkoutSetRepository {
@@ -26,5 +29,22 @@ public class WorkoutSetRepository {
                     :reps)""")
                 .paramSource(request)
                 .update();
+    }
+
+    public List<WorkoutSet> findAll() {
+        return jdbcClient.sql("""
+                SELECT
+                  ws.id,
+                  ws.performed_on,
+                  ws.exercise_id,
+                  e.name AS exercise_name,
+                  ws.weight_kg,
+                  ws.reps
+                FROM workout_sets ws
+                JOIN exercises e on e.id = ws.exercise_id
+                ORDER BY ws.performed_on DESC, ws.id
+                """)
+                .query(WorkoutSet.class)
+                .list();
     }
 }
