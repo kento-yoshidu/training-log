@@ -11,6 +11,9 @@
   --primary-soft: light-dark(#e4eef9, #1c3650);
   --error: light-dark(#b3261e, #ffa69e);
   --on-fill: light-dark(#ffffff, #15181b);
+  /* グラフの線の色。色覚の違いがあっても見分けられる組み合わせ（dataviz の検証済み） */
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
 }
 
 @theme inline {
@@ -23,6 +26,8 @@
   --color-accent-soft: var(--primary-soft);
   --color-danger: var(--error);
   --color-on-fill: var(--on-fill);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --font-sans: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', system-ui, sans-serif;
 }
 

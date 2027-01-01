@@ -7,6 +7,8 @@ export type VolumePoint = {
 
 const HEIGHT = 240
 const MARGIN = { top: 16, right: 64, bottom: 32, left: 52 }
+// 移動平均は、直近 7 回分（記録した日 7 日分）の合計重量の平均
+export const MOVING_AVERAGE_SPAN = 7
 
 // 日ごとの合計重量の折れ線グラフ。点は日付の間隔どおりに並べる
 export function VolumeChart({ points, label }: { points: VolumePoint[]; label: string }) {
@@ -28,8 +30,19 @@ export function VolumeChart({ points, label }: { points: VolumePoint[]; label: s
   const yMax = yTicks[yTicks.length - 1]
   const y = (volume: number) => MARGIN.top + plotHeight - (volume / yMax) * plotHeight
 
-  const coords = points.map((point, index) => ({ ...point, cx: x(times[index]), cy: y(point.volume) }))
-  const linePath = coords.map((c, index) => `${index === 0 ? 'M' : 'L'}${c.cx},${c.cy}`).join(' ')
+  const averages = movingAverages(points.map((point) => point.volume), MOVING_AVERAGE_SPAN)
+  const coords = points.map((point, index) => ({
+    ...point,
+    average: averages[index],
+    cx: x(times[index]),
+    cy: y(point.volume),
+  }))
+  const linePath = toPath(coords.map((c) => [c.cx, c.cy]))
+  // 7 回分そろった日から線を引く。それより前は平均が取れないので描かない
+  const averagePath = toPath(
+    coords.flatMap((c) => (c.average === null ? [] : [[c.cx, y(c.average)] as [number, number]])),
+  )
+  const hasAverage = averages.some((average) => average !== null)
   const baseline = MARGIN.top + plotHeight
   const areaPath =
     coords.length > 1
@@ -78,6 +91,19 @@ export function VolumeChart({ points, label }: { points: VolumePoint[]; label: s
       onBlur={() => setActiveIndex(null)}
       className="relative rounded-lg"
     >
+      {/* 線が 2 本あるので、色だけに頼らないよう凡例を出す */}
+      <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-series-1" />
+          合計重量
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-series-2" />
+          {hasAverage
+            ? `移動平均（${MOVING_AVERAGE_SPAN} 回）`
+            : `移動平均（${MOVING_AVERAGE_SPAN} 回分たまると表示）`}
+        </li>
+      </ul>
       {width > 0 && (
         <svg width={width} height={HEIGHT} className="block touch-pan-y select-none" aria-hidden="true">
           {yTicks.map((tick) => (
@@ -115,12 +141,22 @@ export function VolumeChart({ points, label }: { points: VolumePoint[]; label: s
             </text>
           ))}
 
-          {areaPath && <path d={areaPath} fill="var(--primary)" fillOpacity={0.1} />}
+          {areaPath && <path d={areaPath} fill="var(--series-1)" fillOpacity={0.1} />}
           {coords.length > 1 && (
             <path
               d={linePath}
               fill="none"
-              stroke="var(--primary)"
+              stroke="var(--series-1)"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          )}
+          {hasAverage && (
+            <path
+              d={averagePath}
+              fill="none"
+              stroke="var(--series-2)"
               strokeWidth={2}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -143,7 +179,7 @@ export function VolumeChart({ points, label }: { points: VolumePoint[]; label: s
               cx={c.cx}
               cy={c.cy}
               r={index === activeIndex ? 6 : 4}
-              fill="var(--primary)"
+              fill="var(--series-1)"
               stroke="var(--raised)"
               strokeWidth={2}
             />
@@ -180,17 +216,38 @@ export function VolumeChart({ points, label }: { points: VolumePoint[]; label: s
         >
           <p className="text-muted">{formatLongDate(active.date)}</p>
           <p className="flex items-center gap-2 font-bold tabular-nums">
-            <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full bg-accent" />
+            <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full bg-series-1" />
             合計 {formatVolume(active.volume)}
           </p>
+          {active.average !== null && (
+            <p className="flex items-center gap-2 tabular-nums">
+              <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full bg-series-2" />
+              移動平均 {formatVolume(active.average)}
+            </p>
+          )}
         </div>
       )}
 
       <p aria-live="polite" className="sr-only">
-        {active && `${formatLongDate(active.date)} 合計 ${formatVolume(active.volume)}`}
+        {active &&
+          `${formatLongDate(active.date)} 合計 ${formatVolume(active.volume)}` +
+            (active.average === null ? '' : ` 移動平均 ${formatVolume(active.average)}`)}
       </p>
     </div>
   )
+}
+
+// 直近 span 個の平均。span 個そろう前は null
+function movingAverages(values: number[], span: number): (number | null)[] {
+  return values.map((_, index) => {
+    if (index < span - 1) return null
+    const window = values.slice(index - span + 1, index + 1)
+    return window.reduce((sum, value) => sum + value, 0) / span
+  })
+}
+
+function toPath(points: [number, number][]) {
+  return points.map(([px, py], index) => `${index === 0 ? 'M' : 'L'}${px},${py}`).join(' ')
 }
 
 function useWidth(ref: RefObject<HTMLElement | null>) {
@@ -198,6 +255,8 @@ function useWidth(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
+    // 最初の幅はすぐ測る。ResizeObserver の最初の通知を待つと、その間グラフが描かれない
+    setWidth(element.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
     observer.observe(element)
     return () => observer.disconnect()
