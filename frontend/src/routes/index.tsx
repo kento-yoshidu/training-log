@@ -102,6 +102,9 @@ function History() {
 
 function ExerciseCard({ sets }: { sets: WorkoutSet[] }) {
   const deleteSet = useDeleteWorkoutSet()
+  // 記録には部位がないので、種目一覧（取得済みのキャッシュ）から探す
+  const { data: exercises } = useExercises()
+  const muscleGroupName = exercises?.find((exercise) => exercise.id === sets[0].exerciseId)?.muscleGroupName
 
   function handleDelete(set: WorkoutSet) {
     if (window.confirm(`${set.exerciseName} ${set.weightKg} kg × ${set.reps} 回を削除しますか？`)) {
@@ -112,7 +115,12 @@ function ExerciseCard({ sets }: { sets: WorkoutSet[] }) {
   return (
     <div className="rounded-lg border border-line bg-surface px-4 pt-3 pb-1">
       <div className="flex items-baseline justify-between gap-4 text-sm text-muted">
-        <h3>{sets[0].exerciseName}</h3>
+        <h3 className="flex items-center gap-2">
+          {sets[0].exerciseName}
+          {muscleGroupName && (
+            <span className="rounded-full bg-accent-soft px-2 text-xs text-ink">{muscleGroupName}</span>
+          )}
+        </h3>
         <p className="tabular-nums">計 {formatVolume(sets)}</p>
       </div>
       <ol className="divide-y divide-line">

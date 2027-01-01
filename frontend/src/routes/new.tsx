@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { SubmitEvent } from 'react'
-import { useExercises } from '../api/exercises'
+import { useExercises, type Exercise } from '../api/exercises'
 import { useCreateWorkoutSet } from '../api/workoutSets'
 
 export const Route = createFileRoute('/new')({
@@ -52,10 +52,15 @@ function WorkoutSetForm() {
       <label className="block">
         種目
         <select name="exerciseId" required className={inputClass}>
-          {exercises.data.map((exercise) => (
-            <option key={exercise.id} value={exercise.id}>
-              {exercise.name}
-            </option>
+          {/* 部位ごとに見出しを付けて、種目を探しやすくする */}
+          {groupByMuscleGroup(exercises.data).map(([muscleGroupName, groupExercises]) => (
+            <optgroup key={muscleGroupName} label={muscleGroupName}>
+              {groupExercises.map((exercise) => (
+                <option key={exercise.id} value={exercise.id}>
+                  {exercise.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
@@ -95,6 +100,15 @@ function WorkoutSetForm() {
       )}
     </form>
   )
+}
+
+// API の並び順（種目の id 順）を保ったまま、部位ごとにまとめる
+function groupByMuscleGroup(exercises: Exercise[]): [string, Exercise[]][] {
+  const groups = new Map<string, Exercise[]>()
+  for (const exercise of exercises) {
+    groups.set(exercise.muscleGroupName, [...(groups.get(exercise.muscleGroupName) ?? []), exercise])
+  }
+  return [...groups]
 }
 
 function today() {

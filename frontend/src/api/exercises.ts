@@ -4,6 +4,8 @@ import { getJson } from './client'
 export type Exercise = {
   id: number
   name: string
+  muscleGroupId: number
+  muscleGroupName: string
 }
 
 export function useExercises() {
