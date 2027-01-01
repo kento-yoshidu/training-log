@@ -15,9 +15,16 @@ public class ExerciseRepository {
     }
 
     public List<Exercise> findAll() {
-        return jdbcClient.sql(
-                "SELECT id, name FROM exercises ORDER BY id"
-        )
+        return jdbcClient.sql("""
+            SELECT
+              e.id,
+              e.name,
+              e.muscle_group_id,
+              m.name AS muscle_group_name
+            FROM exercises e
+            INNER JOIN muscle_groups m ON m.id = e.muscle_group_id
+            ORDER BY e.id
+            """)
                 .query(Exercise.class)
                 .list();
     }

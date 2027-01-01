@@ -17,7 +17,7 @@
 - 記録の編集
 - 記録の削除
 
-種目は固定で、初期データとして DB に入れる。テーブルは `exercises` と `workout_sets` の 2 つ。
+種目と部位は固定で、初期データとして DB に入れる。テーブルは `muscle_groups`、`exercises`、`workout_sets` の 3 つ。種目には部位を 1 つだけ設定する（`exercises.muscle_group_id`）。
 
 後に回すもの: AWS へのデプロイ、Supabase、ログイン、種目の管理、グラフ、ECS への移行。
 範囲外の機能は、頼まれない限り提案・追加しない。
