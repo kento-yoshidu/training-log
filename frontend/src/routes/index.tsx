@@ -1,14 +1,18 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useExercises } from '../api/exercises'
+import { VolumeChart, type VolumePoint } from '../components/VolumeChart'
 import { useDeleteWorkoutSet, useWorkoutSets, type WorkoutSet } from '../api/workoutSets'
 
-type HistorySearch = { exerciseId?: number }
+type HistorySearch = { exerciseId?: number; view?: 'chart' }
 
 export const Route = createFileRoute('/')({
-  // 選んだ種目を URL に持たせる（/?exerciseId=1）。不正な値は無視して全件表示にする
+  // 選んだ種目と表示方法を URL に持たせる（/?exerciseId=1&view=chart）。不正な値は無視して全件・一覧表示にする
   validateSearch: (search: Record<string, unknown>): HistorySearch => {
     const exerciseId = Number(search.exerciseId)
-    return { exerciseId: Number.isInteger(exerciseId) && exerciseId > 0 ? exerciseId : undefined }
+    return {
+      exerciseId: Number.isInteger(exerciseId) && exerciseId > 0 ? exerciseId : undefined,
+      view: search.view === 'chart' ? 'chart' : undefined,
+    }
   },
   component: HistoryPage,
 })
@@ -16,7 +20,10 @@ export const Route = createFileRoute('/')({
 function HistoryPage() {
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold">履歴</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">履歴</h1>
+        <ViewToggle />
+      </div>
       <ExerciseFilter />
       <History />
     </>
@@ -26,6 +33,33 @@ function HistoryPage() {
 const filterClass =
   'flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft aria-[current=page]:font-bold aria-[current=page]:text-ink'
 
+const toggleClass =
+  'flex min-h-10 items-center rounded-md px-3 text-sm text-muted hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-sm'
+
+// 一覧とグラフの切り替え。選んでいる種目はそのまま残す
+function ViewToggle() {
+  return (
+    <nav aria-label="表示の切り替え" className="flex gap-1 rounded-lg border border-line p-1">
+      <Link
+        to="/"
+        search={(prev) => ({ ...prev, view: undefined })}
+        activeOptions={{ exact: true }}
+        className={toggleClass}
+      >
+        一覧
+      </Link>
+      <Link
+        to="/"
+        search={(prev) => ({ ...prev, view: 'chart' as const })}
+        activeOptions={{ exact: true }}
+        className={toggleClass}
+      >
+        グラフ
+      </Link>
+    </nav>
+  )
+}
+
 function ExerciseFilter() {
   const { data } = useExercises()
 
@@ -33,14 +67,14 @@ function ExerciseFilter() {
   if (!data) return null
   return (
     <nav aria-label="種目で絞り込む" className="mb-8 flex flex-wrap gap-2">
-      <Link to="/" search={{}} activeOptions={{ exact: true }} className={filterClass}>
+      <Link to="/" search={(prev) => ({ view: prev.view })} activeOptions={{ exact: true }} className={filterClass}>
         すべて
       </Link>
       {data.map((exercise) => (
         <Link
           key={exercise.id}
           to="/"
-          search={{ exerciseId: exercise.id }}
+          search={(prev) => ({ ...prev, exerciseId: exercise.id })}
           activeOptions={{ exact: true }}
           className={filterClass}
         >
@@ -52,7 +86,7 @@ function ExerciseFilter() {
 }
 
 function History() {
-  const { exerciseId } = Route.useSearch()
+  const { exerciseId, view } = Route.useSearch()
   const { data, isPending, isError } = useWorkoutSets(exerciseId)
 
   if (isPending) return <p className="text-muted">読み込み中…</p>
@@ -77,6 +111,8 @@ function History() {
     )
   }
 
+  if (view === 'chart') return <VolumeChartSection sets={data} exerciseName={exerciseId ? data[0].exerciseName : undefined} />
+
   // 並び順と種目の絞り込みは API に任せ、ここでは日付 → 種目の順にまとめるだけ
   return (
     <div className="space-y-8">
@@ -97,6 +133,21 @@ function History() {
         </section>
       ))}
     </div>
+  )
+}
+
+// 種目を選んでいればその種目の、選んでいなければ全種目の、日ごとの合計重量
+function VolumeChartSection({ sets, exerciseName }: { sets: WorkoutSet[]; exerciseName?: string }) {
+  const points: VolumePoint[] = groupBy(sets, (set) => set.performedOn)
+    .map(([date, daySets]) => ({ date, volume: sumVolume(daySets) }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const label = `日ごとの合計重量（${exerciseName ?? '全種目'}）`
+
+  return (
+    <section className="rounded-lg border border-line bg-surface px-2 pt-4 pb-2">
+      <h2 className="mb-2 px-2 font-bold">{label}</h2>
+      <VolumeChart points={points} label={label} />
+    </section>
   )
 }
 
@@ -162,8 +213,12 @@ function groupBy<T, K>(items: T[], getKey: (item: T) => K): [K, T[]][] {
 }
 
 // 総重量 = 重量 × 回数 の合計。重量は入力値のまま使う（ダンベルでも 2 倍にしない）
+function sumVolume(sets: WorkoutSet[]) {
+  return sets.reduce((sum, set) => sum + set.weightKg * set.reps, 0)
+}
+
 function formatVolume(sets: WorkoutSet[]) {
-  const volume = sets.reduce((sum, set) => sum + set.weightKg * set.reps, 0)
+  const volume = sumVolume(sets)
   return `${volume.toLocaleString('ja-JP', { maximumFractionDigits: 2 })} kg`
 }
 

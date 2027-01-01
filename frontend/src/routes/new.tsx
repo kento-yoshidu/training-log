@@ -8,11 +8,12 @@ export const Route = createFileRoute('/new')({
 })
 
 function NewPage() {
+  // 入力欄は広すぎると使いにくいので、画面全体が広くてもフォームは細いままにする
   return (
-    <>
+    <div className="max-w-xl">
       <h1 className="mb-6 text-2xl font-bold">記録する</h1>
       <WorkoutSetForm />
-    </>
+    </div>
   )
 }
 

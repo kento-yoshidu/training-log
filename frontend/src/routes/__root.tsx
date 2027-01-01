@@ -10,7 +10,7 @@ const linkClass =
 
 function RootLayout() {
   return (
-    <div className="mx-auto max-w-xl px-4 pb-16">
+    <div className="mx-auto max-w-5xl px-4 pb-16">
       <header className="flex items-center justify-between border-b border-line">
         <span className="font-bold">トレーニング記録</span>
         <nav className="flex gap-5">
